@@ -1,0 +1,110 @@
+PROGRAM PreluareDinWarehouse
+VAR
+	step:INT;
+	FIO_pozitie:INT:=2;
+	directie:MC_DIRECTION;
+	buff :MC_BUFFER_MODE;
+	directie1:MC_DIRECTION;
+	buff1:MC_BUFFER_MODE;
+	offsetX:REAL:=134;
+	offsetY:REAL:=90;
+	referinta:ARRAY[0..1] OF REAL:=[3,270];
+	linie,coloana:INT:=0;
+	i: INT:=0;
+	j: INT:=0;
+	lastStep:INT :=-1;
+	timer40:TON;
+	timer60:TON;
+END_VAR
+
+CASE step OF
+    0:
+        deblocare := TRUE;
+        gata := FALSE;
+        IF pozitieScoatere > 0 THEN
+            FIO_pozitie := pozitieScoatere;
+            lastStep := step;
+            step := 30;
+        END_IF
+
+    30:
+        IF ocupat[FIO_pozitie-1] AND step <> lastStep THEN
+            linie := (FIO_pozitie-1) / 4;
+            coloana := (FIO_pozitie-1) MOD 4;
+            lastStep := step;
+        END_IF
+        IF lastStep = step THEN
+            step := 40;
+        END_IF
+
+    40:
+        IF step <> lastStep THEN
+            axis_y.MoveAbsolute(referinta[0] + linie * offsetY + 35, 300, 0, 0, 0, directie, buff);
+            axis_x.MoveAbsolute(referinta[0] + coloana * offsetX, 300, 0, 0, 0, directie1, buff1);
+            lastStep := step;
+        END_IF
+        IF axis_x.TargetReached AND axis_y.TargetReached THEN
+            timer40(IN := TRUE, PT := T#1S);
+        ELSE
+            timer40(IN := FALSE);
+        END_IF
+        IF timer40.Q THEN
+            timer40(IN := FALSE);
+            step := 50;
+        END_IF
+
+    50:
+        IF step <> lastStep THEN
+            fio_place := TRUE;
+            intindereBrat := TRUE;
+            lastStep := step;
+        END_IF
+        IF BratIntins THEN
+            step := 60;
+        END_IF
+
+    60:
+        IF step <> lastStep THEN
+            axis_y.MoveAbsolute(referinta[0] + linie * offsetY - 3, 300, 0, 0, 0, directie, buff);
+            lastStep := step;
+        END_IF
+        IF axis_y.TargetReached THEN
+            timer60(IN := TRUE, PT := T#1S);
+        ELSE
+            timer60(IN := FALSE);
+        END_IF
+        IF timer60.Q THEN
+            timer60(IN := FALSE);
+            step := 70;
+        END_IF
+
+    70:
+        intindereBrat := FALSE;
+        IF step <> lastStep THEN
+            fio_place := FALSE;
+            retragereBrat := TRUE;
+            lastStep := step;
+        END_IF
+        IF BratRetras THEN
+            retragereBrat := FALSE;
+            timer60(IN := TRUE, PT := T#2S);
+            IF timer60.Q THEN
+                timer60(IN := FALSE);
+                step := 80;
+            END_IF
+        END_IF
+
+    80:
+        IF step <> lastStep THEN
+            gata := TRUE;
+            ocupat[FIO_pozitie-1] := FALSE;
+            FIO_pozitie := 0;
+            lastStep := step;
+        END_IF
+        IF scoatereGata THEN
+            gata := FALSE;
+            pozitieScoatere := 0;
+            lastStep := -1;
+            step := 0;
+        END_IF
+END_CASE

@@ -1,0 +1,199 @@
+PROGRAM IaDucNou
+VAR
+	directie:MC_DIRECTION;
+	buff:MC_BUFFER_MODE;
+	directie1:MC_DIRECTION;
+	buff1:MC_BUFFER_MODE;
+	directie3:MC_DIRECTION;
+	buff3:MC_BUFFER_MODE;
+	directie2:MC_DIRECTION;
+	buff2:MC_BUFFER_MODE;
+	x5:INT:=4;
+	y5:INT:=306;
+	x4:REAL;
+	y4:REAL;
+	step:INT;
+	timerInit : TON;
+	lastStep:INT :=-1;
+	timerStep30:TON;
+	timerStep60:TON;
+	timerStep80:TON;
+	offsetX:REAL:=134;
+	offsetY:REAL:=90;
+	referinta:ARRAY[0..1] OF REAL:=[0,270];
+	pozitie:INT;
+	linie,coloana:INT:=0;
+	i:INT;
+	timerfio:TON;
+	(* --- sincronizare la pick cu macaraua virtuala --- *)
+	realLaPick:BOOL;
+	virtualAPlecat:BOOL;
+	virtualLaPick:BOOL;
+	debPick:TON;
+END_VAR
+
+CASE step OF
+    0:
+        IF senzRidic AND step <> lastStep THEN
+
+            pozitie := -1;
+            FOR i := 0 TO 15 DO
+                IF NOT ocupat[i] THEN
+                    pozitie := i;
+                    EXIT;
+                END_IF
+            END_FOR
+
+            IF pozitie >= 0 THEN
+                linie   := pozitie / 4;
+                coloana := pozitie MOD 4;
+                lastStep := step;
+                step := 30;
+            END_IF
+
+        END_IF
+
+    30:
+        IF step <> lastStep THEN
+            axis_y.MoveAbsolute(400,200,0,0,0,directie,buff);
+            axis_x.MoveAbsolute(137,200,0,0,0,directie1,buff1);
+            virtualAPlecat := FALSE;   (* reset detector la intrarea in stare *)
+            lastStep := step;
+        END_IF
+
+        (* magazia reala a ajuns in punctul de pick? *)
+        realLaPick := axis_x.TargetReached AND axis_y.TargetReached;
+
+        IF realLaPick THEN
+            (* detector "virtuala a ajuns la pick": a plecat spre pick si apoi s-a oprit.
+               Cand reala intra in banda de toleranta, Mirroring comanda virtuala spre (0,0),
+               deci aceasta se misca (Moving X/Z) si apoi se opreste. *)
+            IF FIO_movingX OR FIO_movingZ THEN
+                virtualAPlecat := TRUE;
+            END_IF
+            IF virtualAPlecat AND NOT FIO_movingX AND NOT FIO_movingZ THEN
+                debPick(IN := TRUE, PT := T#150MS);
+            ELSE
+                debPick(IN := FALSE);
+            END_IF
+            (* plasa de siguranta: daca virtuala nu confirma, ridicam oricum dupa 10s *)
+            timerStep30(IN := TRUE, PT := T#10S);
+        ELSE
+            debPick(IN := FALSE);
+            timerStep30(IN := FALSE);
+        END_IF
+
+        virtualLaPick := debPick.Q;
+
+        (* ambele magazii in pick (sau timeout) -> abia acum ridicam, impreuna *)
+        IF realLaPick AND (virtualLaPick OR timerStep30.Q) THEN
+            step:=35;
+            fio_pick:=TRUE;
+            timerStep30(IN := FALSE);
+        END_IF
+    35:
+        timerfio(IN:=TRUE, pt:=T#1S);
+        IF step <> lastStep THEN
+            lastStep := step;
+        END_IF
+        IF timerfio.Q THEN
+            step:=40;
+            timerfio(IN:=FALSE);
+        END_IF
+    40:
+        IF step <> lastStep THEN
+            intindereMasa:=TRUE;
+            intindereBrat:=TRUE;
+            lastStep := step;
+        END_IF
+        IF MasaIntins AND BratIntins THEN
+            step:=45;
+        END_IF
+    45:
+        timerfio(IN:=TRUE, PT:=T#1S);
+        IF step <> lastStep THEN
+            fio_lift:=TRUE;
+            lastStep:=step;
+        END_IF
+        IF timerfio.Q THEN
+            timerfio(IN:=FALSE);
+            step:=50;
+        END_IF
+    50:
+        IF step <> lastStep THEN
+            fio_pick:=FALSE;
+            intindereMasa:=FALSE;
+            retragereMasa:=TRUE;
+            intindereBrat:=FALSE;
+            retragereBrat:=TRUE;
+            lastStep:=step;
+        END_IF
+        IF MasaRetras AND BratRetras THEN
+            step:=60;
+        END_IF
+    60:
+        IF step <> lastStep THEN
+        retragereMasa:=FALSE;
+        retragereBrat:=FALSE;
+        Fio_pick:=false;
+        fio_lift:=FALSE;
+        axis_x.MoveAbsolute(referinta[0] + coloana * offsetX+2, 200, 0, 0, 0, directie1, buff1);
+        axis_y.MoveAbsolute(referinta[0] + linie * offsetY+21, 200, 0, 0, 0, directie, buff);
+        lastStep:=step;
+        END_IF
+        IF axis_x.TargetReached AND axis_y.TargetReached THEN
+            timerStep60(IN := TRUE, PT := T#1S);
+        ELSE
+            timerStep60(IN := FALSE);
+        END_IF
+        IF timerStep60.Q THEN
+            timerStep60(IN := FALSE);
+            step:=70;
+        END_IF
+    70:
+        IF step <> lastStep THEN
+            fio_place:=TRUE;
+            intindereBrat:=TRUE;
+            lastStep:=step;
+        END_IF
+        IF BratIntins THEN
+            step:=80;
+        END_IF
+    80:
+        IF step <> lastStep THEN
+            axis_y.MoveAbsolute(referinta[0] + linie * offsetY + 38, 200, 0, 0, 0, directie, buff);
+            lastStep:=step;
+        END_IF
+        IF axis_y.TargetReached THEN
+            timerStep80(IN := TRUE, PT := T#1S);
+        ELSE
+            timerStep80(IN := FALSE);
+        END_IF
+        IF timerStep80.Q THEN
+            timerStep80(IN := FALSE);
+            step:=90;
+        END_IF
+    90:
+        IF step <> lastStep THEN
+        fio_place:=FALSE;
+        intindereBrat:=FALSE;
+        retragereBrat:=TRUE;
+        lastStep:= step;
+        END_IF
+        IF BratRetras THEN
+            step:=100;
+        END_IF
+    100:
+        IF step <> lastStep THEN
+        retragereBrat:=FALSE;
+        ocupat[pozitie] := TRUE;
+        lastStep:= step;
+        END_IF
+        step:=110;
+
+    110:
+        IF NOT senzRidic THEN
+            lastStep := -1;
+            step := 0;
+        END_IF
+END_CASE

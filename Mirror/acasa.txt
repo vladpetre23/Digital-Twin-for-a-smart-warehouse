@@ -1,0 +1,50 @@
+CASE step OF
+    0: 
+        IF step <> lastStep THEN
+            deblocare:= TRUE;
+            axis_x.DisableDrive();
+            axis_y.DisableDrive();
+            axis_x.Reset();
+            axis_y.Reset();
+            check:= FALSE;
+            retragereMasa:= TRUE;
+            retragereBrat:= TRUE;
+            lastStep := step;
+        END_IF
+        timerInit(IN := TRUE, PT := T#100MS);
+        IF NOT axis_x.AxisError AND NOT axis_y.AxisError AND timerInit.Q THEN
+            timerInit(IN := FALSE);
+            axis_x.EnableDrive();
+            axis_y.EnableDrive();
+            step := 10;
+        END_IF
+
+    10:
+        IF step <> lastStep THEN
+            retragereMasa := FALSE;
+            retragereBrat := FALSE;
+            lastStep := step;
+        END_IF
+        axis_x.Reset();
+        axis_y.Reset();
+        axis_x.EnableDrive();
+        axis_y.EnableDrive();
+        IF axis_x.Enabled AND axis_y.Enabled THEN
+            step := 20;
+        END_IF
+
+    20: 
+        IF NOT homingGata THEN
+            axis_x.Home(0,27);
+            axis_y.Home(0,27);
+            check := TRUE;
+        END_IF
+        IF axis_x.ActualPosition < 2 AND axis_y.ActualPosition < 2
+           AND axis_x.TargetReached AND axis_y.TargetReached THEN
+            homingGata := TRUE;     
+            step := 30;
+        END_IF
+
+    30:
+        ;
+END_CASE

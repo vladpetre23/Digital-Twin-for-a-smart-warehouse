@@ -1,0 +1,50 @@
+
+VAR_GLOBAL
+	sprez AT %IX1.1:BOOL;
+	convS AT %IX0.2:BOOL;
+	convD AT %IX0.3:BOOL;
+	senzRidic AT %IX0.4:BOOL;
+	BratIntins AT %IX0.7:BOOL;
+	BratRetras AT %IX1.0:BOOL;
+	masaRetras AT %IX0.5:BOOL;
+	masaIntins AT %IX0.6:BOOL;
+	retragereMasa AT %QX0.0:BOOL;
+	intindereMasa AT %QX0.1:BOOL;
+	retragereBrat AT %QX0.2:BOOL;
+	intindereBrat AT %QX0.3:BOOL;
+	deblocare AT %QX0.5:BOOL;
+
+	check:BOOL:=FALSE;
+	nr: INT:=0;
+	ocupat:ARRAY[0..15] OF BOOL:=[FALSE,TRUE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE];
+	FIO_ComandaVoltiX:REAL;
+	FIO_ComandaVoltiZ:REAL;
+	gata:BOOL:=FALSE;
+
+    FIO_ComandaVoltiFurcidr:REAL;
+	FIO_ComandaVoltiFurci:REAL;
+
+	homingGata:BOOL:=FALSE;
+	modPreluare:BOOL:=FALSE;
+	hb_out:DINT;
+	hb_in:DINT;
+	pozitieScoatere:INT;
+	FIO_hbOut:DINT;
+	FIO_hbEco:DINT;
+	FIO_banda:BOOL;
+	FIO_bandaLoad:BOOL;
+	FIO_banda2:BOOL;
+	FIO_bandaUnload:BOOL;
+	FIO_atLoad:BOOL;
+	identif_gata:BOOL;
+	FIO_entry:BOOL;
+	FIO_exit:BOOL;
+	scoatereGata:BOOL;
+	fio_pick:BOOL;
+	fio_lift:BOOL;
+	fio_place:BOOL;
+	(* feedback macara virtuala - de mapat la Stacker Crane 1 -> Moving X / Moving Z
+	   in fereastra Drivers (OPC UA) a scenei de mirroring *)
+	FIO_movingX:BOOL;
+	FIO_movingZ:BOOL;
+END_VAR

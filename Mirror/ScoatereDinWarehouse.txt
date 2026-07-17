@@ -1,0 +1,89 @@
+PROGRAM ScoatereDinWarehouse
+VAR
+	step:INT:=0;
+	FIO_pozitie:INT;
+	directie:MC_DIRECTION;
+	buff :MC_BUFFER_MODE;
+	directie1:MC_DIRECTION;
+	buff1:MC_BUFFER_MODE;
+	offsetX:REAL:=134;
+	offsetY:REAL:=90;
+	referinta:ARRAY[0..1] OF REAL:=[0,270];
+	linie,coloana:INT:=0;
+	i: INT:=0;
+	j: INT:=0;
+	lastStep:INT :=-1;
+	timerInit:TON;
+	timerOut:TON;
+END_VAR
+CASE step OF
+    0:
+        IF gata AND step <> lastStep THEN
+            fio_lift := TRUE;
+            retragereBrat:=FALSE;
+            intindereBrat:=FALSE;
+            intindereMasa:=FALSE;
+            retragereMasa:=FALSE;
+            axis_y.MoveAbsolute(400,100,0,0,0,directie,buff);
+            axis_x.MoveAbsolute(137,100,0,0,0,directie1,buff1);
+            lastStep:=step;
+        END_IF
+        IF gata AND axis_x.TargetReached AND axis_y.TargetReached THEN
+            timerInit(IN := TRUE, PT := T#3S);
+        ELSE
+            timerInit(IN := FALSE);
+        END_IF
+        IF timerInit.Q THEN
+            timerInit(IN := FALSE);
+            step:=10;
+        END_IF
+
+    10:
+        IF step<> lastStep THEN
+            fio_place:=TRUE;
+            intindereBrat:=TRUE;
+            lastStep:=step;
+        END_IF
+        IF BratIntins THEN
+            IntindereBrat:=FALSE;
+            step:=15;
+        END_IF
+
+    15:
+        IF BratIntins THEN
+            intindereMasa:=TRUE;
+        END_IF
+        IF masaIntins THEN
+            IntindereMasa:=FALSE;
+            step:=17;
+        END_IF
+
+    17:
+        fio_lift := FALSE;
+        timerOut(IN := TRUE, PT := T#1S);
+        IF timerOut.Q THEN
+            timerOut(IN := FALSE);
+            step:=20;
+        END_IF
+
+    20:
+        IF step <> lastStep THEN
+            fio_place:=FALSE;
+            retragereBrat:=TRUE;
+            lastStep:=step;
+        END_IF
+        IF BratRetras THEN
+            retragereMasa:=TRUE;
+            scoatereGata:=TRUE;
+            step:=30;
+        END_IF
+
+    30:
+        IF NOT gata THEN
+            fio_lift := FALSE;
+            timerInit(IN := FALSE);
+            lastStep := -1;
+            step := 0;
+        END_IF
+
+END_CASE

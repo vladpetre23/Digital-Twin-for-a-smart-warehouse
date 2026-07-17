@@ -1,0 +1,86 @@
+PROGRAM IdentifNou
+
+VAR
+	directie:MC_DIRECTION;
+	buff :MC_BUFFER_MODE;
+	directie1:MC_DIRECTION;
+	buff1:MC_BUFFER_MODE;
+	offsetX:REAL:=134;
+	offsetY:REAL:=90;
+	referinta:ARRAY[0..1] OF REAL:=[0,270];
+
+	linie,coloana:INT:=0;
+	i: INT:=0;
+	step:INT:=30;
+	lastStep:INT :=-1;
+	timer30:TON;
+	timer31:TON;
+	timer40:TON;
+END_VAR
+
+CASE step OF
+    30:
+        IF step <> lastStep THEN
+            axis_y.MoveAbsolute(referinta[0] + linie * offsetY, 100, 0, 0, 0, directie, buff);
+            lastStep := step;
+        END_IF
+        timer30(IN:=TRUE, PT:=T#100MS);
+        IF timer30.Q AND axis_y.TargetReached THEN
+            timer30(IN:=FALSE);
+            step := 31;
+        END_IF
+
+    31:
+        IF step <> lastStep THEN
+            axis_x.MoveAbsolute(referinta[0] + coloana * offsetX, 100, 0, 0, 0, directie1, buff1);
+            lastStep := step;
+        END_IF
+        timer31(IN:=TRUE, PT:=T#200MS);
+        IF timer31.Q AND axis_x.TargetReached THEN
+            timer31(IN:=FALSE);
+            step := 35;
+        END_IF
+
+    35:
+        IF NOT sprez THEN
+            step := 40;
+        ELSE
+            step := 50;
+        END_IF
+
+    40:
+        ocupat[4*linie+coloana] := TRUE;
+        timer40(IN := TRUE, PT := T#100MS);
+        IF timer40.Q THEN
+            timer40(IN := FALSE);
+            step := 55;
+        END_IF
+
+    50:
+        ocupat[4*linie+coloana] := FALSE;
+        step := 55;
+
+    55:
+        IF linie MOD 2 = 0 THEN
+            IF coloana < 3 THEN
+                coloana := coloana + 1;
+            ELSE
+                linie := linie + 1;
+            END_IF
+        ELSE
+            IF coloana > 0 THEN
+                coloana := coloana - 1;
+            ELSE
+                linie := linie + 1;
+            END_IF
+        END_IF
+
+        IF linie > 3 THEN
+            step := 999;
+        ELSE
+            step := 30;
+        END_IF
+
+    999:
+        identif_gata := TRUE;
+END_CASE

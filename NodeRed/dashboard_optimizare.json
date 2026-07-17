@@ -1,0 +1,55 @@
+[
+    {
+        "id": "ep_opt",
+        "type": "OpcUa-Endpoint",
+        "endpoint": "opc.tcp://127.0.0.1:4840",
+        "secpol": "None",
+        "secmode": "None",
+        "none": true,
+        "login": false,
+        "name": "PLC Optimizare"
+    },
+    { "id": "ui_tab_opt", "type": "ui_tab", "name": "Optimizare", "icon": "dashboard", "order": 2 },
+    { "id": "ui_g_dep2", "type": "ui_group", "name": "Depozit (54 rafturi, 9x6)", "tab": "ui_tab_opt", "order": 1, "disp": true, "width": 9 },
+    { "id": "ui_g_stat", "type": "ui_group", "name": "Statistici", "tab": "ui_tab_opt", "order": 2, "disp": true, "width": 4 },
+    { "id": "ui_g_crit", "type": "ui_group", "name": "Criterii de optimizare si eficientizare", "tab": "ui_tab_opt", "order": 3, "disp": true, "width": 6 },
+    { "id": "ui_g_act", "type": "ui_group", "name": "Activitate live", "tab": "ui_tab_opt", "order": 4, "disp": true, "width": 5 },
+    { "id": "ui_g_sco2", "type": "ui_group", "name": "Scoatere", "tab": "ui_tab_opt", "order": 5, "disp": true, "width": 6 },
+
+    { "id": "f_opt", "type": "tab", "label": "Optimizare Dashboard" },
+
+    { "id": "oc2_tick", "type": "inject", "z": "f_opt", "name": "la 1s", "repeat": "1", "once": true, "payloadType": "date", "x": 110, "y": 80, "wires": [["oc2_item"]] },
+    { "id": "oc2_item", "type": "OpcUa-Item", "z": "f_opt", "item": "ns=4;s=|var|CODESYS Control Win V3 x64.Application.GVL.pozitii", "datatype": "Boolean", "name": "pozitii[]", "x": 290, "y": 80, "wires": [["oc2_read"]] },
+    { "id": "oc2_read", "type": "OpcUa-Client", "z": "f_opt", "endpoint": "ep_opt", "action": "read", "name": "read pozitii", "x": 470, "y": 80, "wires": [["oc2_fmt"]] },
+    { "id": "oc2_fmt", "type": "function", "z": "f_opt", "name": "format depozit", "func": "let arr = msg.payload;\nif (!Array.isArray(arr)) return null;\nflow.set('pozitii', arr);   // salvam starea pentru verificarea la scoatere\n// Ordine vizuala: 1 = jos-dreapta, merge spre stanga, 54 = sus-stanga (9 col x 6 randuri)\nlet cells = [];\nfor (let k = 0; k < 54; k++) {\n    let r = Math.floor(k / 9);   // rand vizual 0=sus .. 5=jos\n    let c = k % 9;               // coloana vizuala 0=stanga .. 8=dreapta\n    let slot = (5 - r) * 9 + (8 - c) + 1;\n    cells.push({ num: slot, occ: arr[slot - 1] ? true : false });\n}\nlet ocupate = arr.slice(0, 54).filter(function(x){return x;}).length;\nmsg.payload = { cells: cells, ocupate: ocupate, libere: 54 - ocupate, procent: Math.round(ocupate / 54 * 100) };\nreturn msg;", "outputs": 1, "x": 650, "y": 80, "wires": [["ui_grid2", "oc2_pct", "oc2_cnt"]] },
+    { "id": "ui_grid2", "type": "ui_template", "z": "f_opt", "group": "ui_g_dep2", "name": "Grila 9x6", "format": "<div style=\"display:grid;grid-template-columns:repeat(9,1fr);gap:3px;\">\n  <div ng-repeat=\"cell in msg.payload.cells track by $index\"\n       style=\"padding:10px 0;text-align:center;border-radius:4px;color:#fff;font-size:11px;\"\n       ng-style=\"{'background': cell.occ ? '#d32f2f' : '#388e3c'}\">\n    {{cell.num}}\n  </div>\n</div>", "storeOutMessages": true, "fwdInMessages": true, "x": 850, "y": 80, "wires": [[]] },
+    { "id": "oc2_pct", "type": "function", "z": "f_opt", "name": "% ocupare", "func": "return { payload: msg.payload.procent };", "outputs": 1, "x": 650, "y": 140, "wires": [["ui_kpi"]] },
+    { "id": "ui_kpi", "type": "ui_gauge", "z": "f_opt", "name": "Ocupare", "group": "ui_g_stat", "order": 1, "width": 0, "height": 0, "gtype": "gage", "title": "Ocupare", "label": "%", "format": "{{value}}", "min": "0", "max": "100", "colors": ["#00b500", "#e6e600", "#ca3838"], "seg1": "", "seg2": "", "diff": false, "className": "", "x": 850, "y": 140, "wires": [] },
+    { "id": "oc2_cnt", "type": "function", "z": "f_opt", "name": "text count", "func": "return { payload: msg.payload.ocupate + ' / 54 ocupate (' + msg.payload.libere + ' libere)' };", "outputs": 1, "x": 650, "y": 180, "wires": [["ui_count"]] },
+    { "id": "ui_count", "type": "ui_text", "z": "f_opt", "group": "ui_g_stat", "name": "count", "label": "Rafturi", "format": "{{msg.payload}}", "x": 850, "y": 180, "wires": [] },
+
+    { "id": "id_tick", "type": "inject", "z": "f_opt", "name": "la 0.5s", "repeat": "0.5", "payloadType": "date", "x": 110, "y": 260, "wires": [["id_item"]] },
+    { "id": "id_item", "type": "OpcUa-Item", "z": "f_opt", "item": "ns=4;s=|var|CODESYS Control Win V3 x64.Application.RFID_R.ID_pentru_MATLAB", "datatype": "Int32", "name": "ID curent", "x": 300, "y": 260, "wires": [["id_read"]] },
+    { "id": "id_read", "type": "OpcUa-Client", "z": "f_opt", "endpoint": "ep_opt", "action": "read", "name": "read ID", "x": 470, "y": 260, "wires": [["ui_id"]] },
+    { "id": "ui_id", "type": "ui_text", "z": "f_opt", "group": "ui_g_act", "name": "ID", "label": "ID RFID curent", "format": "{{msg.payload}}", "x": 650, "y": 260, "wires": [] },
+
+    { "id": "tg_tick", "type": "inject", "z": "f_opt", "name": "la 0.5s", "repeat": "0.5", "payloadType": "date", "x": 110, "y": 320, "wires": [["tg_item"]] },
+    { "id": "tg_item", "type": "OpcUa-Item", "z": "f_opt", "item": "ns=4;s=|var|CODESYS Control Win V3 x64.Application.GVL.FIO_target", "datatype": "Int16", "name": "FIO_target", "x": 300, "y": 320, "wires": [["tg_read"]] },
+    { "id": "tg_read", "type": "OpcUa-Client", "z": "f_opt", "endpoint": "ep_opt", "action": "read", "name": "read target", "x": 470, "y": 320, "wires": [["ui_tg", "log_fn"]] },
+    { "id": "ui_tg", "type": "ui_text", "z": "f_opt", "group": "ui_g_act", "name": "target", "label": "Raft alocat acum", "format": "{{msg.payload}}", "x": 650, "y": 320, "wires": [] },
+    { "id": "log_fn", "type": "function", "z": "f_opt", "name": "log plasari", "func": "let t = msg.payload;\nlet last = flow.get('lastTarget') || 0;\nif (t > 0 && t !== last) {\n    let log = flow.get('log') || [];\n    log.unshift(new Date().toLocaleTimeString() + '  ->  Raft ' + t);\n    if (log.length > 12) log.pop();\n    flow.set('log', log);\n    flow.set('lastTarget', t);\n    return { payload: log };\n}\nflow.set('lastTarget', t);\nreturn null;", "outputs": 1, "x": 650, "y": 380, "wires": [["ui_log"]] },
+    { "id": "ui_log", "type": "ui_template", "z": "f_opt", "group": "ui_g_act", "name": "Log", "format": "<ul style=\"padding-left:18px;margin:0;font-size:12px;\">\n  <li ng-repeat=\"l in msg.payload\">{{l}}</li>\n</ul>", "storeOutMessages": true, "fwdInMessages": true, "x": 850, "y": 380, "wires": [[]] },
+
+    { "id": "st_drop", "type": "ui_dropdown", "z": "f_opt", "group": "ui_g_crit", "name": "Strategie", "label": "Strategie slotting", "options": [{"label":"ABC slotting","value":0},{"label":"Cel mai apropiat liber","value":1},{"label":"Cube-per-Order (COI)","value":2}], "x": 130, "y": 460, "wires": [["st_fn"]] },
+    { "id": "st_fn", "type": "function", "z": "f_opt", "name": "set strategie", "func": "msg.topic = 'ns=4;s=|var|CODESYS Control Win V3 x64.Application.GVL.strategie';\nmsg.datatype = 'Int16';\nmsg.payload = Number(msg.payload);\nreturn msg;", "outputs": 1, "x": 320, "y": 460, "wires": [["crit_write"]] },
+    { "id": "wt_slider", "type": "ui_slider", "z": "f_opt", "group": "ui_g_crit", "name": "Greutate rand", "label": "Greutate rand", "min": "1", "max": "3", "step": "0.1", "x": 130, "y": 520, "wires": [["wt_fn"]] },
+    { "id": "wt_fn", "type": "function", "z": "f_opt", "name": "set greutate", "func": "msg.topic = 'ns=4;s=|var|CODESYS Control Win V3 x64.Application.GVL.greutateRand';\nmsg.datatype = 'Float';\nmsg.payload = Number(msg.payload);\nreturn msg;", "outputs": 1, "x": 320, "y": 520, "wires": [["crit_write"]] },
+    { "id": "crit_write", "type": "OpcUa-Client", "z": "f_opt", "endpoint": "ep_opt", "action": "write", "name": "write criterii", "x": 520, "y": 490, "wires": [[]] },
+
+    { "id": "sc2_num", "type": "ui_text_input", "z": "f_opt", "group": "ui_g_sco2", "name": "Pozitie de scos", "label": "Pozitie (1-54)", "mode": "number", "delay": "0", "sendOnBlur": true, "passthru": true, "x": 130, "y": 600, "wires": [["sc2_store"]] },
+    { "id": "sc2_store", "type": "function", "z": "f_opt", "name": "memoreaza", "func": "flow.set('raftScos2', msg.payload);\nreturn null;", "outputs": 1, "x": 310, "y": 600, "wires": [[]] },
+    { "id": "sc2_btn", "type": "ui_button", "z": "f_opt", "group": "ui_g_sco2", "name": "Scoate", "label": "SCOATE din depozit", "x": 130, "y": 660, "wires": [["sc2_fn"]] },
+    { "id": "sc2_fn", "type": "function", "z": "f_opt", "name": "verifica si scoate", "func": "let n = Number(flow.get('raftScos2'));\nlet poz = flow.get('pozitii');\nif (!n || n < 1 || n > 54) {\n    return [null, { payload: 'Introduceti o pozitie intre 1 si 54' }];\n}\nif (poz && poz[n - 1]) {\n    // OCUPAT -> trimitem comanda de scoatere + mesaj\n    let w = { topic: 'ns=4;s=|var|CODESYS Control Win V3 x64.Application.GVL.FIO_scoate', datatype: 'Int16', payload: n };\n    return [w, { payload: 'Se scoate pozitia ' + n + '...' }];\n} else {\n    // LIBER -> doar mesaj, fara comanda\n    return [null, { payload: 'Pozitia nu e ocupata, introduceti alta pozitie' }];\n}", "outputs": 2, "x": 340, "y": 660, "wires": [["sc2_write"], ["ui_mesaj"]] },
+    { "id": "sc2_write", "type": "OpcUa-Client", "z": "f_opt", "endpoint": "ep_opt", "action": "write", "name": "write FIO_scoate", "x": 560, "y": 640, "wires": [[]] },
+    { "id": "ui_mesaj", "type": "ui_text", "z": "f_opt", "group": "ui_g_sco2", "name": "mesaj", "label": "", "format": "{{msg.payload}}", "layout": "row-center", "x": 560, "y": 700, "wires": [] }
+]

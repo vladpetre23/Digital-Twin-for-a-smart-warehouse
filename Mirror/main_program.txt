@@ -1,0 +1,24 @@
+PROGRAM PLC_PRG
+VAR
+END_VAR
+
+Homing();
+
+IF homingGata THEN
+    IdentifNou();
+
+    IF identif_gata THEN
+        BandaNou();
+
+        IF NOT modPreluare THEN
+            IaDucNou();
+        ELSE
+            PreluareDinWarehouse();
+            ScoatereDinWarehouse();
+        END_IF
+    END_IF
+END_IF
+
+Mirroring();
+
+Heartbeat();

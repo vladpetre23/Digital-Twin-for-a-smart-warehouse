@@ -1,0 +1,62 @@
+CASE step OF
+	0:
+		IF step <> lastStep THEN
+		conveyor.DisableDrive();
+		conveyor.Reset();
+		lastStep := step;
+		END_IF
+
+		timerInit(IN := TRUE, PT := T#100MS);
+		IF NOT conveyor.AxisError AND timerInit.Q THEN
+			timerInit(IN := FALSE);
+			conveyor.EnableDrive();
+			step:=10;
+		END_IF
+	10:
+		conveyor.Reset();
+		conveyor.EnableDrive();
+		IF  conveyor.Enabled THEN
+			step:=20;
+		END_IF
+
+	20:
+		IF lastStep <> step THEN
+			conveyor.MoveVelocity(400,0,0,0,buff2);
+			lastStep := step;
+		END_IF
+		IF convS OR convD OR senzRidic THEN
+			conveyor.Stop();
+			step:=30;
+		END_IF
+	30:
+		IF NOT convS AND NOT convD AND NOT senzRidic THEN
+			step:=0;
+		END_IF
+END_CASE
+
+IF NOT FIO_atLoad THEN
+	FIO_banda     := TRUE;
+	FIO_bandaLoad := TRUE;
+ELSE
+	FIO_banda     := FALSE;
+	FIO_bandaLoad := FALSE;
+END_IF
+
+IF scoatereGata THEN
+	FIO_banda2      := TRUE;
+	FIO_bandaUnload := TRUE;
+	IF FIO_exit THEN
+		ajunsLaExit := TRUE;
+	END_IF
+	IF ajunsLaExit AND NOT FIO_exit THEN
+		FIO_banda2      := FALSE;
+		FIO_bandaUnload := FALSE;
+		ajunsLaExit     := FALSE;
+		scoatereGata    := FALSE;
+		modPreluare     := FALSE;
+		pozitieScoatere := 0;
+	END_IF
+ELSE
+	FIO_banda2      := FALSE;
+	FIO_bandaUnload := FALSE;
+END_IF

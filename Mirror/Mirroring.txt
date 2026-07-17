@@ -1,0 +1,40 @@
+PROGRAM Mirroring
+VAR CONSTANT
+    X_REAL_SS : REAL := 0.0;
+    X_REAL_DJ : REAL := 402.0;
+    Y_REAL_SS : REAL := 0.0;
+    Y_REAL_DJ : REAL := 270.0;
+
+    VX_SS : REAL := 4.65;
+    VX_DJ : REAL := 1.45;
+    VZ_SS : REAL := 7.6;
+    VZ_DJ : REAL := 2.5;
+END_VAR
+
+IF axis_x.ActualPosition >= 134.0 AND axis_x.ActualPosition <= 140.0
+   AND axis_y.ActualPosition >= 397.0 AND axis_y.ActualPosition <= 403.0 THEN
+    fio_ComandaVoltiX := 0.0;
+    IF fio_lift THEN
+        fio_ComandaVoltiZ := 1.0;
+    ELSE
+        fio_ComandaVoltiZ := 0.0;
+    END_IF
+ELSE
+    fio_ComandaVoltiX := VX_SS + (axis_x.ActualPosition - X_REAL_SS)
+                               * (VX_DJ - VX_SS) / (X_REAL_DJ - X_REAL_SS);
+
+    fio_ComandaVoltiZ := VZ_SS + (axis_y.ActualPosition - Y_REAL_SS)
+                               * (VZ_DJ - VZ_SS) / (Y_REAL_DJ - Y_REAL_SS);
+END_IF
+
+IF fio_pick THEN
+    fio_ComandaVoltiFurci := 10.0;
+ELSE
+    fio_ComandaVoltiFurci := 0.0;
+END_IF
+
+IF fio_place THEN
+    fio_ComandaVoltiFurcidr := 10.0;
+ELSE
+    fio_ComandaVoltiFurcidr := 0.0;
+END_IF
