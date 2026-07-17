@@ -1,0 +1,97 @@
+PROGRAM IaDucFIO
+VAR
+	step:INT:=0;
+	Timer:TON;
+	i:int:=1;
+	timer1: TON;
+	timer2:ton;
+	timer3:ton;
+	check:bool:=false;
+	timer_plecare: ton;
+END_VAR
+
+CASE step OF
+    0:
+        FIO_bratPick := FALSE;
+        FIO_ridic := FALSE;
+        FIO_bratPlace := FALSE;
+
+        FIO_Macara_Target := 55;
+        iaducBusy := FALSE;
+
+        IF FIO_scoate = 0 AND NOT gataIaduc AND NOT FIO_senzRidic AND (FIO_target > 0 AND FIO_target <= 54) THEN
+            iaducBusy := TRUE;
+            step := 10;
+        END_IF
+
+    10:
+        FIO_bratPick := TRUE;
+
+        IF FIO_stanga THEN
+            FIO_ridic := TRUE;
+            step := 20;
+        END_IF
+
+    20:
+        timer1(IN := TRUE, PT := T#1S);
+
+        IF timer1.Q THEN
+            FIO_bratPick := FALSE;
+        END_IF
+
+        IF FIO_mijloc AND timer1.Q THEN
+            FIO_Macara_Target := FIO_target;
+            pozitii[FIO_target] := TRUE;
+
+            timer1(IN := FALSE);
+            step := 25;
+        END_IF
+
+    25:
+        timer_plecare(IN := TRUE, PT := T#2S);
+        IF FIO_targetX OR FIO_targetZ OR timer_plecare.Q THEN
+            timer_plecare(IN := FALSE);
+            step := 30;
+        END_IF
+
+    30:
+        IF NOT FIO_targetX AND NOT FIO_targetZ THEN
+            Timer(IN := TRUE, PT := T#0.7S);
+        ELSE
+            Timer(IN := FALSE);
+        END_IF
+        IF Timer.Q THEN
+            FIO_bratPlace := TRUE;
+        END_IF
+
+        IF FIO_dreapta THEN
+            FIO_ridic := FALSE;
+            timer2(IN := TRUE, PT := T#1S);
+        END_IF
+
+        IF timer2.Q THEN
+            FIO_bratPlace := FALSE;
+        END_IF
+
+        IF FIO_mijloc AND timer2.Q THEN
+            timer2(IN := FALSE);
+            Timer(IN := FALSE);
+            step := 40;
+        END_IF
+
+    40:
+        FIO_Macara_Target := 55;
+
+        timer3(IN := TRUE, PT := T#1S);
+
+        IF timer3.Q AND NOT FIO_targetX AND NOT FIO_targetZ THEN
+            gataIaduc := TRUE;
+            iaducBusy := FALSE;
+
+            FIO_target := 0;
+            pickPlaceGata := TRUE;
+
+            timer3(IN := FALSE);
+            step := 0;
+        END_IF
+END_CASE

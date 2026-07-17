@@ -1,0 +1,26 @@
+PROGRAM BandaFIO
+VAR
+	timer: TON;
+	Timer_PauzaRFID : TON;
+	scrieHold : BOOL;
+END_VAR
+
+timer(IN := (NOT FIO_entry), PT := T#2.5S);
+scrieHold := (NOT FIO_entry) AND (NOT timer.Q);
+
+IF FIO_senzRidic AND NOT scrieHold THEN
+    FIO_banda := TRUE;
+    FIO_bandaIncarcare := TRUE;
+ELSE
+    FIO_banda := FALSE;
+    FIO_bandaIncarcare := FALSE;
+END_IF
+IF scoatereGata THEN
+    FIO_bandaDescarcare := TRUE;
+    FIO_banda2 := TRUE;
+END_IF
+
+IF NOT FIO_iesire THEN
+    FIO_bandaDescarcare := FALSE;
+    scoatereGata := false;
+END_IF

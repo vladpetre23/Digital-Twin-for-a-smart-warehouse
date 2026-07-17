@@ -1,0 +1,60 @@
+PROGRAM PreluareDinWarehouse
+VAR
+	step:INT:=0;
+	lastStep:INT :=-1;
+	timer:ton;
+	timerLift:ton;
+END_VAR
+
+IF scoateActiv = 0 THEN
+	step := 0;
+	lastStep := -1;
+	gata := FALSE;
+	timer(IN := FALSE);
+	timerLift(IN := FALSE);
+	RETURN;
+END_IF
+
+IF iaducBusy THEN
+	RETURN;
+END_IF
+
+IF step < 40 THEN
+	FIO_Macara_Target := scoateActiv;
+END_IF
+
+timer(IN := (step = 0), PT := T#2S);
+timerLift(IN := (step = 20), PT := T#1.5S);
+
+CASE step OF
+	0:
+		IF FIO_targetX OR FIO_targetZ OR timer.Q THEN
+			step := 5;
+		END_IF
+
+	5:
+		IF NOT FIO_targetX AND NOT FIO_targetZ THEN
+			step := 10;
+		END_IF
+
+	10:
+		FIO_bratPlace := TRUE;
+		IF FIO_dreapta THEN
+			step := 20;
+		END_IF
+
+	20:
+		FIO_ridic := TRUE;
+		IF timerLift.Q THEN
+			step := 30;
+		END_IF
+
+	30:
+		FIO_bratPlace := FALSE;
+		IF FIO_mijloc THEN
+			step := 40;
+		END_IF
+
+	40:
+		gata := TRUE;
+END_CASE

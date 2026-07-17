@@ -1,0 +1,43 @@
+PROGRAM RFID_R
+VAR
+    step_read : INT := 0;
+    ID_pentru_MATLAB : DINT := 0;
+	timer_read: ton;
+END_VAR
+
+CASE step_read OF
+    0:
+        IF NOT FIO_senzRidic THEN
+            FIO_RFID2_Command := 2;
+            FIO_1RFID1_Mem1 := 0;
+            FIO_RFID2_Execute := TRUE;
+            timer_read(IN:= FALSE);
+            step_read := 10;
+        END_IF
+
+    10:
+        timer_read(IN:= TRUE, PT:= T#0.2S);
+        IF timer_read.Q THEN
+            IF FIO_RFID2_Status = 0 AND FIO_RFID2_Data_In > 0 THEN
+                ID_pentru_MATLAB  := FIO_RFID2_Data_In;
+                FIO_RFID2_Execute := FALSE;
+                FIO_RFID2_Command := 0;
+                timer_read(IN:= FALSE);
+                step_read := 20;
+
+            ELSE
+                FIO_RFID2_Execute := FALSE;
+                FIO_RFID2_Command := 0;
+                ID_pentru_MATLAB  := 0;
+                timer_read(IN:= FALSE);
+                step_read := 0;
+            END_IF
+        END_IF
+
+    20:
+        IF pickPlaceGata THEN
+            ID_pentru_MATLAB := 0;
+            pickPlaceGata := FALSE;
+            step_read := 0;
+        END_IF
+END_CASE

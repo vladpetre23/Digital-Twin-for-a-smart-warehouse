@@ -1,0 +1,21 @@
+PROGRAM PLC_PRG
+VAR
+END_VAR
+
+RFID_W();
+RFID_R();
+BandaFIO();
+
+IF scoateActiv = 0 AND FIO_scoate > 0 AND FIO_scoate <= 54 AND NOT iaducBusy THEN
+	scoateActiv := FIO_scoate;
+END_IF
+
+IF scoateActiv = 0 OR iaducBusy THEN
+	IaDucFIO();
+	IF NOT FIO_senzRidic THEN
+		gataIaduc := FALSE;
+	END_IF
+END_IF
+
+PreluareDinWarehouse();
+ScoatereDinWarehouse();

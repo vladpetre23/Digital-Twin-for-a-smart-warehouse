@@ -1,0 +1,42 @@
+
+VAR_GLOBAL
+	FIO_entry:BOOL;
+	FIO_banda:BOOL;
+	FIO_bandaIncarcare:bool;
+	FIO_stanga:BOOL;
+	FIO_dreapta:BOOL;
+	pozitii:ARRAY[1..55] OF BOOL;
+	FIO_target:INT;
+	FIO_senzRidic:BOOL;
+	FIO_bratPick:BOOL;
+	FIO_bratPlace:BOOL;
+	FIO_ridic:BOOL;
+	FIO_targetX:BOOL;
+	FIO_targetZ:BOOL;
+	FIO_mijloc:BOOL;
+	scoatereGata:BOOL;
+	FIO_bandaDescarcare:BOOL;
+	FIO_banda2:BOOL;
+	FIO_iesire:BOOL;
+	FIO_scoate:INT;
+	scoateActiv:INT:=0;
+	gata:BOOL;
+	gataIaduc:BOOL:=FALSE;
+	iaducBusy:BOOL:=FALSE;
+    FIO_RFID1_Execute:BOOL;
+	FIO_RFID2_Execute:BOOL;
+	FIO_RFID1_Data_Out:DINT;
+ 	FIO_1RFID1_Mem0:DINT:=10;
+	FIO_1RFID1_Mem1:DINT:=10;
+	FIO_RFID1_Command:DINT;
+	FIO_RFID1_Status:DINT;
+	FIO_RFID2_Data_In:DINT;
+	FIO_RFID2_Command:DINT;
+	FIO_RFID2_Status:DINT;
+	FIO_Macara_Target : INT;
+	pickPlaceGata : BOOL := FALSE;
+	scriereInCurs : BOOL := FALSE;
+
+	strategie : INT := 0;
+	greutateRand : REAL := 1.5;
+END_VAR

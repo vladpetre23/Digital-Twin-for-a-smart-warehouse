@@ -1,0 +1,60 @@
+PROGRAM RFID_W
+VAR
+    lot_id : ARRAY[0..3] OF DINT := [103, 101, 104, 102];
+    index_lot : INT := 0;
+    step_write : INT := 0;
+	timer_settle: TON;
+	timer_opc: TON;
+	timer_write: TON;
+	timer_clear: TON;
+END_VAR
+
+CASE step_write OF
+    0:
+        scriereInCurs     := FALSE;
+        FIO_RFID1_Execute := FALSE;
+        FIO_RFID1_Command := 0;
+        IF NOT FIO_entry THEN
+            scriereInCurs := TRUE;
+            step_write := 5;
+        END_IF
+
+    5:
+        timer_settle(IN:= TRUE, PT:= T#0.5S);
+        IF timer_settle.Q THEN
+            timer_settle(IN:= FALSE);
+            FIO_RFID1_Command  := 3;
+            FIO_1RFID1_Mem0    := 0;
+            FIO_RFID1_Data_Out := lot_id[index_lot];
+            step_write := 10;
+        END_IF
+
+    10:
+        timer_opc(IN:= TRUE, PT:= T#0.7S);
+        IF timer_opc.Q THEN
+            timer_opc(IN:= FALSE);
+            FIO_RFID1_Execute := TRUE;
+            step_write := 15;
+        END_IF
+
+    15:
+        timer_write(IN:= TRUE, PT:= T#1S);
+        IF timer_write.Q THEN
+            timer_write(IN:= FALSE);
+            FIO_RFID1_Execute := FALSE;
+            FIO_RFID1_Command := 0;
+
+            index_lot := index_lot + 1;
+            IF index_lot > 3 THEN index_lot := 0; END_IF
+
+            scriereInCurs := FALSE;
+            step_write := 30;
+        END_IF
+
+    30:
+        timer_clear(IN := FIO_entry, PT := T#0.3S);
+        IF timer_clear.Q THEN
+            timer_clear(IN := FALSE);
+            step_write := 0;
+        END_IF
+END_CASE
